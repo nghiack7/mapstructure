@@ -1789,6 +1789,33 @@ func TestSliceToMap(t *testing.T) {
 	}
 }
 
+// TestSliceToMapErrorAccumulation verifies that decodeMapFromSlice accumulates
+// all errors rather than returning on the first one, mirroring decodeMapFromMap.
+// See GitHub issue #195.
+func TestSliceToMapErrorAccumulation(t *testing.T) {
+	t.Parallel()
+
+	// Each element of the slice is a map whose key must decode to int.
+	// Both elements have unmappable values, so we should get 2 errors back.
+	input := []map[string]interface{}{
+		{"not-a-number": "a"},
+		{"not-a-number": "b"},
+	}
+
+	var result map[int]string
+	err := WeakDecode(input, &result)
+	if err == nil {
+		t.Fatal("expected error, got nil")
+	}
+	merr, ok := err.(*Error)
+	if !ok {
+		t.Fatalf("expected *mapstructure.Error, got %T: %v", err, err)
+	}
+	if len(merr.Errors) < 2 {
+		t.Errorf("expected at least 2 accumulated errors, got %d: %v", len(merr.Errors), merr.Errors)
+	}
+}
+
 func TestArray(t *testing.T) {
 	t.Parallel()
 

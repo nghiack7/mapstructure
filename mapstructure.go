@@ -839,15 +839,19 @@ func (d *Decoder) decodeMapFromSlice(name string, dataVal reflect.Value, val ref
 		return nil
 	}
 
+	// Accumulate errors across all slice elements, mirroring decodeMapFromMap.
+	errors := make([]string, 0)
 	for i := 0; i < dataVal.Len(); i++ {
-		err := d.decode(
+		if err := d.decode(
 			name+"["+strconv.Itoa(i)+"]",
-			dataVal.Index(i).Interface(), val)
-		if err != nil {
-			return err
+			dataVal.Index(i).Interface(), val); err != nil {
+			errors = appendErrors(errors, err)
 		}
 	}
 
+	if len(errors) > 0 {
+		return &Error{errors}
+	}
 	return nil
 }
 
